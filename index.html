@@ -66,7 +66,7 @@ h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:-.015em;line-
 .hero .ctas{margin-top:40px;display:flex;gap:14px;flex-wrap:wrap}
 .hero-fade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(13,23,48,.92) 0%,rgba(13,23,48,.7) 38%,rgba(13,23,48,0) 70%)}
 
-.callout{--c:var(--coral);position:absolute;z-index:3;width:300px;background:#fff;color:var(--text);border-radius:14px;padding:16px 18px 18px;box-shadow:0 24px 60px rgba(5,10,30,.45);font-size:.9rem;line-height:1.45;opacity:0;transform:translateY(8px);transition:opacity .45s ease,transform .45s ease;pointer-events:none}
+.callout{--c:var(--coral);position:absolute;z-index:3;width:300px;background:#fff;color:var(--text);border-radius:14px;padding:16px 18px 18px;box-shadow:0 24px 60px rgba(5,10,30,.45);font-size:.9rem;line-height:1.45;opacity:0;transform:translateY(8px);transition:opacity .3s ease,transform .3s ease;pointer-events:none}
 .callout.show{opacity:1;transform:none;pointer-events:auto}
 .callout .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .callout .tag{white-space:nowrap;font-size:.78rem;font-weight:600;color:var(--c);filter:brightness(.8)}
@@ -572,15 +572,15 @@ footer a{color:var(--haze)}
       target.p.setAttribute('fill', rgba(col, .9));
       ring.setAttribute('cx', target.x); ring.setAttribute('cy', target.y);
       ring.setAttribute('stroke', col); ring.setAttribute('opacity', 1);
-      if (!reduce) ring.animate([{ r: r * 0.95, opacity: 1 }, { r: r * 2.3, opacity: 0 }], { duration: 1600, iterations: 3, easing: 'ease-out' });
+      if (!reduce) ring.animate([{ r: r * 0.95, opacity: 1 }, { r: r * 2.3, opacity: 0 }], { duration: 1200, iterations: 3, easing: 'ease-out' });
       fill(scene); place(target);
       callout.classList.add('show');
-      if (!reduce) schedule(manual ? 9000 : 5200);
+      if (!reduce) schedule(manual ? 7000 : 3500);
     };
 
     if (reduce || total === 0) { rider.setAttribute('opacity', 0); arrive(); return; }
     rider.setAttribute('opacity', 1);
-    const dur = Math.min(2600, 900 + total * 3.2), t0 = performance.now();
+    const dur = Math.min(1600, 600 + total * 1.8), t0 = performance.now();
     const step = now => {
       let k = Math.min(1, (now - t0) / dur);
       k = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
@@ -600,7 +600,7 @@ footer a{color:var(--haze)}
       if (paused || document.hidden) { timer = setTimeout(next, 800); return; }
       callout.classList.remove('show');
       route.setAttribute('opacity', 0);
-      timer = setTimeout(() => { sceneIdx = (sceneIdx + 1) % SCENES.length; play(); }, 550);
+      timer = setTimeout(() => { sceneIdx = (sceneIdx + 1) % SCENES.length; play(); }, 400);
     }, ms);
   }
 
