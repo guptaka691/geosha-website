@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geosha — AI operations intelligence for last-mile logistics</title>
+<meta name="description" content="Geosha sits on top of your delivery system and tells your team what will go wrong tomorrow, and what to do about it today. Address intelligence, delivery risk, route intelligence and partner allocation for last-mile logistics.">
+<link rel="canonical" href="https://geosha.ai/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="Geosha — thinks ahead of every mile">
+<meta property="og:description" content="AI-native operations intelligence for last-mile logistics.">
+<meta property="og:image" content="https://geosha.ai/og.png">
+<meta property="og:url" content="https://geosha.ai/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0D1730;
+  --territory:#16264D;
+  --blue:#5B86DD;
+  --blue-deep:#1F3E7A;
+  --haze:#AEBDE3;
+  --mist:#EEF2FA;
+  --paper:#FFFFFF;
+  --amber:#F0A830;
+  --coral:#E5554F;
+  --clear:#3FB68B;
+  --text:#1A2440;
+  --muted:#56618A;
+  --display:"Familjen Grotesk", system-ui, sans-serif;
+  --body:"IBM Plex Sans", system-ui, sans-serif;
+  --wrap:1180px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--body);font-size:1.0625rem;line-height:1.6;color:var(--text);background:var(--paper);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:4px}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 28px}
+h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:-.015em;line-height:1.08}
+
+/* nav */
+.nav{position:absolute;inset:0 0 auto;z-index:5}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:84px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;font-family:var(--display);font-size:1.45rem;font-weight:700;letter-spacing:-.01em}
+.brand svg{width:38px;height:33px}
+.nav ul{display:flex;gap:30px;list-style:none;align-items:center}
+.nav ul a{color:var(--haze);text-decoration:none;font-size:.95rem}
+.nav ul a:hover{color:#fff}
+.btn{display:inline-block;font:600 .98rem/1 var(--body);padding:15px 24px;border-radius:999px;text-decoration:none;transition:background .15s,color .15s}
+.btn-amber{background:var(--amber);color:var(--ink)}
+.btn-amber:hover{background:#FFBE4D}
+.btn-ghost{color:#fff;box-shadow:inset 0 0 0 1.5px rgba(174,189,227,.45)}
+.btn-ghost:hover{box-shadow:inset 0 0 0 1.5px #fff}
+.nav ul a.btn{padding:11px 18px;font-size:.9rem;color:var(--ink)}
+
+/* hero */
+.hero{position:relative;background:radial-gradient(120% 90% at 85% 10%,#1E3366 0%,var(--territory) 40%,var(--ink) 100%);color:#fff;overflow:hidden;min-height:min(860px,100vh)}
+#grid{position:absolute;inset:0;width:100%;height:100%}
+.hero-copy{position:relative;z-index:2;padding:190px 0 140px;max-width:600px}
+.hero h1{font-size:clamp(3rem,7.4vw,6.2rem);font-weight:700;letter-spacing:-.035em;line-height:.95}
+.hero h1 span{display:block}
+.hero p.lede{margin-top:28px;font-size:1.25rem;line-height:1.55;color:#D5DEF4;max-width:30em}
+.hero .ctas{margin-top:40px;display:flex;gap:14px;flex-wrap:wrap}
+.hero-fade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(13,23,48,.92) 0%,rgba(13,23,48,.7) 38%,rgba(13,23,48,0) 70%)}
+
+.callout{position:absolute;z-index:3;width:290px;background:#fff;color:var(--text);border-radius:14px;padding:16px 18px 18px;box-shadow:0 24px 60px rgba(5,10,30,.45);font-size:.9rem;line-height:1.45;opacity:0;transform:translateY(8px);transition:opacity .5s ease,transform .5s ease}
+.callout.show{opacity:1;transform:none}
+.callout .when{color:var(--muted);font-size:.8rem}
+.callout .risk{display:flex;align-items:center;gap:8px;margin:6px 0 8px;font-family:var(--display);font-weight:600;font-size:1.08rem}
+.callout .dot{width:10px;height:10px;border-radius:50%;background:var(--coral);flex:none}
+.callout .do{margin-top:10px;padding-top:10px;border-top:1px solid #E2E7F3;color:var(--blue-deep);font-weight:600}
+
+/* sections */
+section{padding:120px 0}
+.section-head{max-width:720px;margin-bottom:56px}
+.section-head h2{font-size:clamp(2.1rem,4.2vw,3.25rem)}
+.section-head p{margin-top:18px;font-size:1.15rem;color:var(--muted);max-width:36em}
+
+/* decisions ledger */
+.decisions{background:var(--mist)}
+.ledger{list-style:none;border-top:2px solid var(--territory)}
+.ledger li{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 180px;gap:40px;padding:30px 0;border-bottom:1px solid #CCD5EA;align-items:start}
+.ledger .q{font-family:var(--display);font-size:clamp(1.35rem,2.2vw,1.7rem);font-weight:600;line-height:1.2;color:var(--ink)}
+.ledger .a{color:var(--muted)}
+.ledger .name{justify-self:end;display:flex;align-items:center;gap:10px;font-weight:600;color:var(--blue-deep);white-space:nowrap}
+.ledger .name svg{width:18px;height:16px;flex:none}
+
+/* flow */
+.fits .flow{display:grid;grid-template-columns:1fr auto 1.25fr auto 1fr;align-items:center;gap:18px}
+.node{border-radius:18px;padding:28px 26px;background:var(--mist)}
+.node h3{font-size:1.35rem;margin-bottom:8px;color:var(--ink)}
+.node p{color:var(--muted);font-size:.98rem}
+.node.core{background:var(--territory);color:#fff;position:relative;overflow:hidden}
+.node.core h3{color:#fff;display:flex;align-items:center;gap:10px}
+.node.core p{color:#C9D4EF}
+.node.core ul{list-style:none;margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+.node.core li{font-size:.85rem;padding:5px 11px;border-radius:999px;background:rgba(91,134,221,.22);color:#DCE5FA}
+.arrow{width:54px;height:24px;color:var(--blue)}
+.fits .note{margin-top:34px;color:var(--muted);max-width:44em}
+
+/* loop */
+.loop{background:var(--ink);color:#fff}
+.loop .section-head p{color:var(--haze)}
+.steps{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);counter-reset:s;position:relative}
+.steps::before{content:"";position:absolute;top:27px;left:28px;right:28px;height:2px;background:linear-gradient(90deg,var(--coral),var(--amber),var(--clear),var(--blue))}
+.steps li{counter-increment:s;padding-right:24px;position:relative}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:56px;height:56px;margin-bottom:22px;font:700 1.3rem var(--display);color:var(--ink);background:var(--c);clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%)}
+.steps li:nth-child(1){--c:var(--coral)}
+.steps li:nth-child(2){--c:#EC8040}
+.steps li:nth-child(3){--c:var(--amber)}
+.steps li:nth-child(4){--c:var(--clear)}
+.steps li:nth-child(5){--c:var(--blue)}
+.steps h3{font-size:1.4rem;margin-bottom:8px}
+.steps p{color:var(--haze);font-size:.97rem}
+
+/* who */
+.who .people{display:grid;grid-template-columns:repeat(3,1fr);gap:48px}
+.who h3{font-size:1.5rem;color:var(--ink);margin-bottom:10px}
+.who p{color:var(--muted)}
+.who .people > div{border-top:2px solid var(--blue);padding-top:22px}
+
+/* principles */
+.principles{background:var(--mist)}
+.principles .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:48px}
+.principles h3{font-size:1.3rem;color:var(--ink);margin-bottom:8px}
+.principles p{color:var(--muted)}
+
+/* contact */
+.contact{background:linear-gradient(135deg,var(--territory),var(--ink));color:#fff;text-align:left}
+.contact .wrap{display:flex;justify-content:space-between;align-items:end;gap:40px;flex-wrap:wrap}
+.contact h2{font-size:clamp(2.4rem,5vw,4rem);font-weight:700;letter-spacing:-.03em;max-width:13em}
+.contact p{margin-top:18px;color:#C9D4EF;font-size:1.15rem;max-width:32em}
+footer{background:var(--ink);color:var(--haze);font-size:.9rem;padding:34px 0;border-top:1px solid rgba(174,189,227,.12)}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+footer a{color:var(--haze)}
+
+@media (max-width:960px){
+  .nav ul li:not(:last-child){display:none}
+  .hero-copy{padding:150px 0 380px}
+  .hero-fade{background:linear-gradient(180deg,rgba(13,23,48,.95) 0%,rgba(13,23,48,.75) 50%,rgba(13,23,48,.1) 100%)}
+  .ledger li{grid-template-columns:1fr;gap:10px}
+  .ledger .name{justify-self:start}
+  .fits .flow{grid-template-columns:1fr}
+  .arrow{transform:rotate(90deg);justify-self:center}
+  .steps{grid-template-columns:1fr;gap:28px}
+  .steps::before{top:28px;bottom:28px;left:27px;right:auto;width:2px;height:auto;background:linear-gradient(180deg,var(--coral),var(--amber),var(--clear),var(--blue))}
+  .steps li{display:grid;grid-template-columns:56px 1fr;column-gap:20px;padding:0}
+  .steps li::before{grid-row:span 2;margin:0}
+  .who .people,.principles .cols{grid-template-columns:1fr;gap:36px}
+  section{padding:84px 0}
+}
+@media (max-width:520px){
+  .callout{width:250px}
+  .hero p.lede{font-size:1.1rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <svg id="grid" aria-hidden="true"></svg>
+  <div class="hero-fade"></div>
+  <div class="callout" id="callout" role="note" aria-label="Example prediction">
+    <div class="when">Tomorrow's run, Andheri West DC</div>
+    <div class="risk"><span class="dot"></span>High risk of a failed first attempt</div>
+    Tower B: 3 of the last 5 first attempts failed. The customer usually picks up after 6 pm.
+    <div class="do">Move to the evening slot</div>
+  </div>
+  <nav class="nav" aria-label="Main">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="Geosha home">
+        <svg viewBox="14 20 92 80" aria-hidden="true"><defs><radialGradient id="lg" cx="81" cy="24" r="105" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#7AA0EC"/><stop offset="100%" stop-color="#2C55A6"/></radialGradient></defs><polygon points="102,60 81,96 39,96 18,60 39,24 81,24" fill="url(#lg)"/><path d="M72,40 L48,40 L37,60 L48,80 L72,80 L72,58 L54,58" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Geosha
+      </a>
+      <ul>
+        <li><a href="#decisions">What it decides</a></li>
+        <li><a href="#fits">How it fits</a></li>
+        <li><a href="#who">Who it's for</a></li>
+        <li><a class="btn btn-amber" href="#contact">Book a demo</a></li>
+      </ul>
+    </div>
+  </nav>
+  <div class="wrap">
+    <div class="hero-copy">
+      <h1><span>Thinks ahead</span><span>of every mile.</span></h1>
+      <p class="lede">Geosha sits on top of your delivery system and tells your team what will go wrong tomorrow, and what to do about it today.</p>
+      <div class="ctas">
+        <a class="btn btn-amber" href="#contact">Book a demo</a>
+        <a class="btn btn-ghost" href="#decisions">See what it decides</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="decisions" id="decisions">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>The questions your ops team asks every day, answered before they ask.</h2>
+        <p>Every module answers one question, using what your own deliveries have already taught it.</p>
+      </div>
+      <ul class="ledger">
+        <li>
+          <div class="q">Where is this address, really?</div>
+          <div class="a">Learns the true location of each address from real delivery visits, so you depend less on paid map lookups.</div>
+          <div class="name"><svg viewBox="0 0 20 18"><polygon points="20,9 15,18 5,18 0,9 5,0 15,0" fill="currentColor"/></svg>GeoSutraa</div>
+        </li>
+        <li>
+          <div class="q">Will this parcel be delivered on the first try?</div>
+          <div class="a">Scores each shipment the night before, with a plain reason and the best slot to try.</div>
+          <div class="name"><svg viewBox="0 0 20 18"><polygon points="20,9 15,18 5,18 0,9 5,0 15,0" fill="currentColor"/></svg>Delivery risk</div>
+        </li>
+        <li>
+          <div class="q">Is this rider's stop normal?</div>
+          <div class="a">Compares each rider's planned route with the actual one in real time, and flags unusual stops to the DC.</div>
+          <div class="name"><svg viewBox="0 0 20 18"><polygon points="20,9 15,18 5,18 0,9 5,0 15,0" fill="currentColor"/></svg>GeoSaarthi</div>
+        </li>
+        <li>
+          <div class="q">Who should carry which parcel?</div>
+          <div class="a">Matches parcels to riders and neighbourhood partners by trust, capacity and cash risk.</div>
+          <div class="name"><svg viewBox="0 0 20 18"><polygon points="20,9 15,18 5,18 0,9 5,0 15,0" fill="currentColor"/></svg>Allocation</div>
+        </li>
+        <li>
+          <div class="q">Which DC should own this street?</div>
+          <div class="a">Draws delivery areas hex by hex from where orders actually go, and suggests better boundaries.</div>
+          <div class="name"><svg viewBox="0 0 20 18"><polygon points="20,9 15,18 5,18 0,9 5,0 15,0" fill="currentColor"/></svg>Catchment</div>
+        </li>
+        <li>
+          <div class="q">What went wrong yesterday, and how do we stop it?</div>
+          <div class="a">Each day, finds the ten anomalies that cost you most, explains each one, and turns the fix into a rule.</div>
+          <div class="name"><svg viewBox="0 0 20 18"><polygon points="20,9 15,18 5,18 0,9 5,0 15,0" fill="currentColor"/></svg>Anomalies</div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="fits" id="fits">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Works with your delivery system, not instead of it.</h2>
+        <p>Keep the system your teams already use. Geosha reads its events and sends decisions back to it.</p>
+      </div>
+      <div class="flow">
+        <div class="node">
+          <h3>Your LMS</h3>
+          <p>Pre-alerts, delivery events, rider attendance, COD deposits. Send by API, webhook or file upload.</p>
+        </div>
+        <svg class="arrow" viewBox="0 0 54 24" aria-hidden="true"><path d="M2 12h46m-9-8 9 8-9 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="node core">
+          <h3>Geosha</h3>
+          <p>Learns from every delivery to predict, match, score and catch problems early.</p>
+          <ul><li>Address memory</li><li>Risk models</li><li>Route plans</li><li>Trust scores</li></ul>
+        </div>
+        <svg class="arrow" viewBox="0 0 54 24" aria-hidden="true"><path d="M2 12h46m-9-8 9 8-9 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="node">
+          <h3>Your team</h3>
+          <p>Decisions arrive by API in milliseconds, through webhooks, or on a live DC map.</p>
+        </div>
+      </div>
+      <p class="note">Each customer's data is kept separate from every other customer's. Personal details are encrypted, and every time someone views them is logged.</p>
+    </div>
+  </section>
+
+  <section class="loop">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Every problem gets fixed once.</h2>
+        <p>Dashboards show what went wrong. Geosha works through each problem until it stops coming back.</p>
+      </div>
+      <ol class="steps">
+        <li><h3>Detect</h3><p>Spots the parcels, riders and addresses that are drifting from normal.</p></li>
+        <li><h3>Explain</h3><p>Says why in plain words, with the rupee cost attached.</p></li>
+        <li><h3>Fix now</h3><p>Suggests one action for today, ready to send.</p></li>
+        <li><h3>Prevent</h3><p>Turns the fix into a rule, approved by a second person.</p></li>
+        <li><h3>Learn</h3><p>Tunes the thresholds from what your team accepts or dismisses.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="who" id="who">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Built for the people who run the last mile.</h2>
+      </div>
+      <div class="people">
+        <div>
+          <h3>DC heads and ops managers</h3>
+          <p>A live view of riders, risky parcels and stuck shipments, with the next action already chosen.</p>
+        </div>
+        <div>
+          <h3>Couriers and 3PLs</h3>
+          <p>Fewer failed attempts, lower map costs, and partner networks that grow without growing fraud.</p>
+        </div>
+        <div>
+          <h3>D2C and quick commerce</h3>
+          <p>Delivery areas, capacity and cash-on-delivery limits set from your own order history, not guesswork.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="principles">
+    <div class="wrap">
+      <div class="cols">
+        <div>
+          <h3>Map-first</h3>
+          <p>Logistics happens in places, so every answer comes with a location on the map, down to the building.</p>
+        </div>
+        <div>
+          <h3>Plain answers</h3>
+          <p>Green, amber or red, a reason in one sentence, and a single next step. No tuning required.</p>
+        </div>
+        <div>
+          <h3>Gets smarter with use</h3>
+          <p>Every delivery teaches it something about an address, a building or a street that a generic model can't know.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="contact" id="contact">
+    <div class="wrap">
+      <div>
+        <h2>See your own network through Geosha.</h2>
+        <p>Share a week of delivery data. We'll show you where the failed attempts, wasted kilometres and cash risk are.</p>
+      </div>
+      <a class="btn btn-amber" href="mailto:demo@geosha.ai?subject=Geosha%20demo">Email demo@geosha.ai</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="yr">2026</span> Geosha. AI-native operations intelligence for last-mile logistics.</span>
+    <a href="https://www.linkedin.com/company/geosha">LinkedIn</a>
+  </div>
+</footer>
+
+<script>
+(() => {
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const svg = document.getElementById('grid');
+  const hero = svg.parentElement;
+  const callout = document.getElementById('callout');
+  const NS = 'http://www.w3.org/2000/svg';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let timers = [];
+
+  function rand(seed){ return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+
+  function build(){
+    timers.forEach(clearTimeout); timers = [];
+    svg.innerHTML = '';
+    callout.classList.remove('show');
+    const W = hero.clientWidth, H = hero.clientHeight;
+    const mobile = W < 960;
+    const r = mobile ? 22 : 30;
+    const w = r * 2, h = Math.sqrt(3) * r, dx = r * 1.5;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const rnd = rand(42);
+    const cx0 = mobile ? W * 0.5 : W * 0.68, cy0 = mobile ? H * 0.78 : H * 0.48;
+    const maxD = mobile ? Math.max(W, 380) * 0.75 : Math.min(W, 1100) * 0.5;
+    const cells = [];
+    const g = document.createElementNS(NS, 'g');
+    svg.appendChild(g);
+    for (let c = -1; c * dx < W + w; c++) {
+      for (let row = -1; row * h < H + h; row++) {
+        const x = c * dx, y = row * h + (c % 2 ? h / 2 : 0);
+        const d = Math.hypot(x - cx0, (y - cy0) * 1.25);
+        if (d > maxD) continue;
+        const pts = [0,1,2,3,4,5].map(i => {
+          const a = Math.PI / 3 * i;
+          return `${(x + (r - 1.5) * Math.cos(a)).toFixed(1)},${(y + (r - 1.5) * Math.sin(a)).toFixed(1)}`;
+        }).join(' ');
+        const p = document.createElementNS(NS, 'polygon');
+        p.setAttribute('points', pts);
+        const edge = 1 - d / maxD;
+        p.setAttribute('fill', `rgba(91,134,221,${(0.05 + edge * 0.16 * rnd()).toFixed(3)})`);
+        p.setAttribute('stroke', `rgba(174,189,227,${(0.08 + edge * 0.18).toFixed(3)})`);
+        p.setAttribute('stroke-width', '1');
+        p.style.transition = 'fill .6s ease, opacity .5s ease';
+        if (!reduce) p.style.opacity = 0;
+        g.appendChild(p);
+        cells.push({ p, x, y, d, edge });
+      }
+    }
+    if (!cells.length) return;
+
+    // reveal outward from centre
+    if (!reduce) cells.forEach(cl => timers.push(setTimeout(() => cl.p.style.opacity = 1, 120 + cl.d * 1.1)));
+
+    // health colouring
+    const inner = cells.filter(c => c.edge > 0.25);
+    const pick = n => { const out = []; for (let i = 0; i < n && inner.length; i++) out.push(inner.splice(Math.floor(rnd() * inner.length), 1)[0]); return out; };
+    const greens = pick(mobile ? 6 : 12), ambers = pick(mobile ? 3 : 6);
+    const target = cells.reduce((best, c) => {
+      const tx = cx0 + (mobile ? -r * 3 : r * 4), ty = cy0 - (mobile ? r * 3 : r * 2);
+      const dd = Math.hypot(c.x - tx, c.y - ty);
+      return dd < best.dd ? { c, dd } : best;
+    }, { c: cells[0], dd: Infinity }).c;
+
+    // rider route: walk neighbouring cells from a start toward the target
+    const start = cells.reduce((b, c) => Math.hypot(c.x - (cx0 - r * 9), c.y - (cy0 + r * 5)) < Math.hypot(b.x - (cx0 - r * 9), b.y - (cy0 + r * 5)) ? c : b, cells[0]);
+    const path = [start]; let cur = start;
+    for (let i = 0; i < 40 && cur !== target; i++) {
+      const nb = cells.filter(c => c !== cur && Math.hypot(c.x - cur.x, c.y - cur.y) < h * 1.1);
+      nb.sort((a, b) => Math.hypot(a.x - target.x, a.y - target.y) - Math.hypot(b.x - target.x, b.y - target.y));
+      cur = (rnd() < 0.3 && nb[1]) ? nb[1] : nb[0];
+      if (!cur) break;
+      path.push(cur);
+    }
+    const route = document.createElementNS(NS, 'polyline');
+    route.setAttribute('points', path.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' '));
+    route.setAttribute('fill', 'none');
+    route.setAttribute('stroke', '#FFFFFF');
+    route.setAttribute('stroke-width', '2');
+    route.setAttribute('stroke-linejoin', 'round');
+    route.setAttribute('stroke-dasharray', '1 7');
+    route.setAttribute('stroke-linecap', 'round');
+    route.setAttribute('opacity', '0');
+    route.style.transition = 'opacity .6s ease';
+    svg.appendChild(route);
+
+    const ring = document.createElementNS(NS, 'circle');
+    ring.setAttribute('cx', target.x); ring.setAttribute('cy', target.y);
+    ring.setAttribute('r', r * 0.95); ring.setAttribute('fill', 'none');
+    ring.setAttribute('stroke', '#E5554F'); ring.setAttribute('stroke-width', '2');
+    ring.setAttribute('opacity', '0');
+    ring.style.transition = 'opacity .5s ease';
+    svg.appendChild(ring);
+
+    const at = reduce ? () => 0 : t => t;
+    timers.push(setTimeout(() => greens.forEach(c => c.p.setAttribute('fill', 'rgba(63,182,139,.42)')), at(1300)));
+    timers.push(setTimeout(() => ambers.forEach(c => c.p.setAttribute('fill', 'rgba(240,168,48,.6)')), at(1700)));
+    timers.push(setTimeout(() => route.setAttribute('opacity', '.75'), at(2000)));
+    timers.push(setTimeout(() => {
+      target.p.setAttribute('fill', 'rgba(229,85,79,.9)');
+      ring.setAttribute('opacity', '1');
+      if (!reduce) ring.animate([{ r: r * 0.95, opacity: 1 }, { r: r * 2.2, opacity: 0 }], { duration: 1800, iterations: 3, easing: 'ease-out' });
+    }, at(2500)));
+    timers.push(setTimeout(() => {
+      const cw = callout.offsetWidth;
+      let left = target.x + r * 1.4, top = target.y - 30;
+      if (left + cw > W - 16) left = target.x - cw - r * 1.4;
+      if (mobile) { left = Math.max(16, Math.min(W - cw - 16, target.x - cw / 2)); top = target.y + r * 1.4; }
+      top = Math.max(100, Math.min(H - callout.offsetHeight - 20, top));
+      callout.style.left = left + 'px'; callout.style.top = top + 'px';
+      callout.classList.add('show');
+    }, at(2900)));
+  }
+
+  build();
+  let rt, lastW = innerWidth;
+  addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rt); rt = setTimeout(build, 200); });
+})();
+</script>
+</body>
+</html>
