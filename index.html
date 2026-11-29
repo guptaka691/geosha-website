@@ -66,12 +66,17 @@ h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:-.015em;line-
 .hero .ctas{margin-top:40px;display:flex;gap:14px;flex-wrap:wrap}
 .hero-fade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(13,23,48,.92) 0%,rgba(13,23,48,.7) 38%,rgba(13,23,48,0) 70%)}
 
-.callout{position:absolute;z-index:3;width:290px;background:#fff;color:var(--text);border-radius:14px;padding:16px 18px 18px;box-shadow:0 24px 60px rgba(5,10,30,.45);font-size:.9rem;line-height:1.45;opacity:0;transform:translateY(8px);transition:opacity .5s ease,transform .5s ease}
-.callout.show{opacity:1;transform:none}
-.callout .when{color:var(--muted);font-size:.8rem}
-.callout .risk{display:flex;align-items:center;gap:8px;margin:6px 0 8px;font-family:var(--display);font-weight:600;font-size:1.08rem}
-.callout .dot{width:10px;height:10px;border-radius:50%;background:var(--coral);flex:none}
+.callout{--c:var(--coral);position:absolute;z-index:3;width:300px;background:#fff;color:var(--text);border-radius:14px;padding:16px 18px 18px;box-shadow:0 24px 60px rgba(5,10,30,.45);font-size:.9rem;line-height:1.45;opacity:0;transform:translateY(8px);transition:opacity .45s ease,transform .45s ease;pointer-events:none}
+.callout.show{opacity:1;transform:none;pointer-events:auto}
+.callout .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.callout .tag{white-space:nowrap;font-size:.78rem;font-weight:600;color:var(--c);filter:brightness(.8)}
+.callout .when{color:var(--muted);font-size:.78rem;text-align:right}
+.callout .risk{display:flex;align-items:center;gap:8px;margin:6px 0 8px;font-family:var(--display);font-weight:600;font-size:1.08rem;line-height:1.25}
+.callout .dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
 .callout .do{margin-top:10px;padding-top:10px;border-top:1px solid #E2E7F3;color:var(--blue-deep);font-weight:600}
+#grid polygon{cursor:pointer}
+#grid polygon:hover{stroke:rgba(255,255,255,.7);stroke-width:1.5}
+.hint{position:absolute;z-index:2;right:28px;bottom:22px;color:var(--haze);font-size:.82rem;opacity:.75;pointer-events:none}
 
 /* sections */
 section{padding:120px 0}
@@ -186,12 +191,13 @@ footer a{color:var(--haze)}
 <header class="hero">
   <svg id="grid" aria-hidden="true"></svg>
   <div class="hero-fade"></div>
-  <div class="callout" id="callout" role="note" aria-label="Example prediction">
-    <div class="when">Tomorrow's run, Andheri West DC</div>
-    <div class="risk"><span class="dot"></span>High risk of a failed first attempt</div>
-    Tower B: 3 of the last 5 first attempts failed. The customer usually picks up after 6 pm.
-    <div class="do">Move to the evening slot</div>
+  <div class="callout" id="callout" role="status" aria-live="polite" aria-label="Example prediction">
+    <div class="top"><span class="tag" id="c-tag">Delivery risk</span><span class="when" id="c-when">Tomorrow's run, Andheri West DC</span></div>
+    <div class="risk"><span class="dot"></span><span id="c-title">High risk of a failed first attempt</span></div>
+    <div id="c-body">Tower B: 3 of the last 5 first attempts failed. The customer usually picks up after 6 pm.</div>
+    <div class="do" id="c-do">Move to the evening slot</div>
   </div>
+  <p class="hint" id="hint">Tap any hexagon to see a prediction there</p>
   <nav class="nav" aria-label="Main">
     <div class="wrap">
       <a class="brand" href="/" aria-label="Geosha home">
@@ -398,115 +404,212 @@ footer a{color:var(--haze)}
 <script>
 (() => {
   document.getElementById('yr').textContent = new Date().getFullYear();
+
   const svg = document.getElementById('grid');
   const hero = svg.parentElement;
   const callout = document.getElementById('callout');
   const NS = 'http://www.w3.org/2000/svg';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let timers = [];
 
-  function rand(seed){ return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+  const COLORS = { coral: '#E5554F', amber: '#F0A830', blue: '#5B86DD', clear: '#3FB68B' };
+  const SCENES = [
+    { c: 'coral', tag: 'Delivery risk', when: "Tomorrow's run, Andheri West DC",
+      title: 'High risk of a failed first attempt',
+      body: 'Tower B: 3 of the last 5 first attempts failed. The customer usually picks up after 6 pm.',
+      act: 'Move to the evening slot' },
+    { c: 'blue', tag: 'GeoSutraa', when: 'New order, Powai',
+      title: 'The map pin is 1.2 km off',
+      body: 'Riders have delivered to this building 14 times, always at the same gate, not where the map points.',
+      act: 'Use the learned pin' },
+    { c: 'amber', tag: 'GeoSaarthi', when: 'Live, 12:05 pm',
+      title: 'Rider stopped 18 min, no drop nearby',
+      body: 'No parcel scanned since 11:47. A normal stop on this beat is under 4 minutes.',
+      act: 'Call the rider' },
+    { c: 'amber', tag: 'COD risk', when: 'Allocation, 7:30 am',
+      title: '₹14,800 cash parcel, limit reached',
+      body: 'This partner already carries ₹22,000 in cash today, above their trust level.',
+      act: 'Give it to a rider with cash room' },
+    { c: 'coral', tag: 'Anomalies', when: "Yesterday's top issue",
+      title: '42 "customer not home" in 10 minutes',
+      body: 'Same rider, same street, no calls placed. Likely marked without visiting.',
+      act: 'Review it and add a prevent rule' },
+    { c: 'clear', tag: 'Catchment', when: 'Weekly review',
+      title: 'This street is closer to Goregaon DC',
+      body: 'Moving these 6 hexes saves about 9 km per rider each day.',
+      act: 'Preview the new boundary' }
+  ];
 
-  function build(){
-    timers.forEach(clearTimeout); timers = [];
+  let cells = [], r = 30, h = 0, W = 0, H = 0, mobile = false, cx0 = 0, cy0 = 0;
+  let layer, route, rider, ring, sceneIdx = 0, timer = null, raf = null, paused = false, lastTarget = null;
+  let rnd = seed(7);
+
+  function seed(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+  function el(name, attrs) { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+  function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+
+  function build() {
+    clearTimeout(timer); cancelAnimationFrame(raf);
     svg.innerHTML = '';
     callout.classList.remove('show');
-    const W = hero.clientWidth, H = hero.clientHeight;
-    const mobile = W < 960;
-    const r = mobile ? 22 : 30;
-    const w = r * 2, h = Math.sqrt(3) * r, dx = r * 1.5;
+    W = hero.clientWidth; H = hero.clientHeight;
+    mobile = W < 960;
+    r = mobile ? 22 : 30;
+    h = Math.sqrt(3) * r;
+    const dx = r * 1.5;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    const rnd = rand(42);
-    const cx0 = mobile ? W * 0.5 : W * 0.68, cy0 = mobile ? H * 0.78 : H * 0.48;
+    cx0 = mobile ? W * 0.5 : W * 0.68;
+    cy0 = mobile ? H * 0.78 : H * 0.48;
     const maxD = mobile ? Math.max(W, 380) * 0.75 : Math.min(W, 1100) * 0.5;
-    const cells = [];
-    const g = document.createElementNS(NS, 'g');
+    const g = el('g', {});
     svg.appendChild(g);
-    for (let c = -1; c * dx < W + w; c++) {
+    cells = [];
+    const init = seed(42);
+    for (let c = -1; c * dx < W + 2 * r; c++) {
       for (let row = -1; row * h < H + h; row++) {
         const x = c * dx, y = row * h + (c % 2 ? h / 2 : 0);
         const d = Math.hypot(x - cx0, (y - cy0) * 1.25);
         if (d > maxD) continue;
-        const pts = [0,1,2,3,4,5].map(i => {
+        const pts = [0, 1, 2, 3, 4, 5].map(i => {
           const a = Math.PI / 3 * i;
           return `${(x + (r - 1.5) * Math.cos(a)).toFixed(1)},${(y + (r - 1.5) * Math.sin(a)).toFixed(1)}`;
         }).join(' ');
-        const p = document.createElementNS(NS, 'polygon');
-        p.setAttribute('points', pts);
         const edge = 1 - d / maxD;
-        p.setAttribute('fill', `rgba(91,134,221,${(0.05 + edge * 0.16 * rnd()).toFixed(3)})`);
-        p.setAttribute('stroke', `rgba(174,189,227,${(0.08 + edge * 0.18).toFixed(3)})`);
-        p.setAttribute('stroke-width', '1');
-        p.style.transition = 'fill .6s ease, opacity .5s ease';
+        const base = `rgba(91,134,221,${(0.05 + edge * 0.16 * init()).toFixed(3)})`;
+        const p = el('polygon', { points: pts, fill: base, stroke: `rgba(174,189,227,${(0.08 + edge * 0.18).toFixed(3)})`, 'stroke-width': 1 });
+        p.style.transition = 'fill .7s ease, opacity .5s ease';
         if (!reduce) p.style.opacity = 0;
         g.appendChild(p);
-        cells.push({ p, x, y, d, edge });
+        const cell = { p, x, y, d, edge, base };
+        p.addEventListener('click', () => { sceneIdx = (sceneIdx + 1) % SCENES.length; play(cell, true); });
+        cells.push(cell);
       }
     }
     if (!cells.length) return;
+    cells.forEach(c => c.nb = cells.filter(o => o !== c && Math.hypot(o.x - c.x, o.y - c.y) < h * 1.1));
 
-    // reveal outward from centre
-    if (!reduce) cells.forEach(cl => timers.push(setTimeout(() => cl.p.style.opacity = 1, 120 + cl.d * 1.1)));
+    route = el('polyline', { fill: 'none', stroke: '#fff', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': '1 7', opacity: 0 });
+    route.style.transition = 'opacity .5s ease';
+    ring = el('circle', { fill: 'none', 'stroke-width': 2, opacity: 0, r: r * 0.95 });
+    rider = el('circle', { r: 6, fill: '#fff', stroke: '#5B86DD', 'stroke-width': 3, opacity: 0 });
+    layer = el('g', { 'pointer-events': 'none' });
+    layer.append(route, ring, rider);
+    svg.appendChild(layer);
 
-    // health colouring
-    const inner = cells.filter(c => c.edge > 0.25);
-    const pick = n => { const out = []; for (let i = 0; i < n && inner.length; i++) out.push(inner.splice(Math.floor(rnd() * inner.length), 1)[0]); return out; };
-    const greens = pick(mobile ? 6 : 12), ambers = pick(mobile ? 3 : 6);
-    const target = cells.reduce((best, c) => {
-      const tx = cx0 + (mobile ? -r * 3 : r * 4), ty = cy0 - (mobile ? r * 3 : r * 2);
-      const dd = Math.hypot(c.x - tx, c.y - ty);
-      return dd < best.dd ? { c, dd } : best;
-    }, { c: cells[0], dd: Infinity }).c;
+    if (!reduce) cells.forEach(cl => setTimeout(() => cl.p.style.opacity = 1, 120 + cl.d * 1.1));
+    timer = setTimeout(() => play(), reduce ? 0 : 1100);
+  }
 
-    // rider route: walk neighbouring cells from a start toward the target
-    const start = cells.reduce((b, c) => Math.hypot(c.x - (cx0 - r * 9), c.y - (cy0 + r * 5)) < Math.hypot(b.x - (cx0 - r * 9), b.y - (cy0 + r * 5)) ? c : b, cells[0]);
-    const path = [start]; let cur = start;
+  function copyBottom() { const c = document.querySelector('.hero-copy .ctas'); return c ? c.getBoundingClientRect().bottom - hero.getBoundingClientRect().top + 12 : H * 0.5; }
+
+  function pickTarget() {
+    const pool = cells.filter(c => c.edge > 0.3 && c !== lastTarget &&
+      (mobile ? (c.x > r * 2 && c.x < W - r * 2 && c.y > copyBottom() + r && c.y < copyBottom() + r * 3.5) : (c.x > W * 0.62 && c.x < W - 360 && c.y > H * 0.22 && c.y < H * 0.78)));
+    const list = pool.length ? pool : cells.filter(c => c.edge > 0.3);
+    return list[Math.floor(rnd() * list.length)];
+  }
+
+  function pathTo(target) {
+    const far = cells.filter(c => c.edge > 0.15 && Math.hypot(c.x - target.x, c.y - target.y) > r * 7 && Math.hypot(c.x - target.x, c.y - target.y) < r * 12);
+    let cur = far.length ? far[Math.floor(rnd() * far.length)] : cells[0];
+    const path = [cur];
     for (let i = 0; i < 40 && cur !== target; i++) {
-      const nb = cells.filter(c => c !== cur && Math.hypot(c.x - cur.x, c.y - cur.y) < h * 1.1);
-      nb.sort((a, b) => Math.hypot(a.x - target.x, a.y - target.y) - Math.hypot(b.x - target.x, b.y - target.y));
-      cur = (rnd() < 0.3 && nb[1]) ? nb[1] : nb[0];
+      const nb = cur.nb.slice().sort((a, b) => Math.hypot(a.x - target.x, a.y - target.y) - Math.hypot(b.x - target.x, b.y - target.y));
+      cur = (rnd() < 0.3 && nb[1] && path.indexOf(nb[1]) < 0) ? nb[1] : nb[0];
       if (!cur) break;
       path.push(cur);
     }
-    const route = document.createElementNS(NS, 'polyline');
-    route.setAttribute('points', path.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' '));
-    route.setAttribute('fill', 'none');
-    route.setAttribute('stroke', '#FFFFFF');
-    route.setAttribute('stroke-width', '2');
-    route.setAttribute('stroke-linejoin', 'round');
-    route.setAttribute('stroke-dasharray', '1 7');
-    route.setAttribute('stroke-linecap', 'round');
-    route.setAttribute('opacity', '0');
-    route.style.transition = 'opacity .6s ease';
-    svg.appendChild(route);
-
-    const ring = document.createElementNS(NS, 'circle');
-    ring.setAttribute('cx', target.x); ring.setAttribute('cy', target.y);
-    ring.setAttribute('r', r * 0.95); ring.setAttribute('fill', 'none');
-    ring.setAttribute('stroke', '#E5554F'); ring.setAttribute('stroke-width', '2');
-    ring.setAttribute('opacity', '0');
-    ring.style.transition = 'opacity .5s ease';
-    svg.appendChild(ring);
-
-    const at = reduce ? () => 0 : t => t;
-    timers.push(setTimeout(() => greens.forEach(c => c.p.setAttribute('fill', 'rgba(63,182,139,.42)')), at(1300)));
-    timers.push(setTimeout(() => ambers.forEach(c => c.p.setAttribute('fill', 'rgba(240,168,48,.6)')), at(1700)));
-    timers.push(setTimeout(() => route.setAttribute('opacity', '.75'), at(2000)));
-    timers.push(setTimeout(() => {
-      target.p.setAttribute('fill', 'rgba(229,85,79,.9)');
-      ring.setAttribute('opacity', '1');
-      if (!reduce) ring.animate([{ r: r * 0.95, opacity: 1 }, { r: r * 2.2, opacity: 0 }], { duration: 1800, iterations: 3, easing: 'ease-out' });
-    }, at(2500)));
-    timers.push(setTimeout(() => {
-      const cw = callout.offsetWidth;
-      let left = target.x + r * 1.4, top = target.y - 30;
-      if (left + cw > W - 16) left = target.x - cw - r * 1.4;
-      if (mobile) { left = Math.max(16, Math.min(W - cw - 16, target.x - cw / 2)); top = target.y + r * 1.4; }
-      top = Math.max(100, Math.min(H - callout.offsetHeight - 20, top));
-      callout.style.left = left + 'px'; callout.style.top = top + 'px';
-      callout.classList.add('show');
-    }, at(2900)));
+    return path;
   }
+
+  function shuffleHealth() {
+    cells.forEach(c => c.p.setAttribute('fill', c.base));
+    const inner = cells.filter(c => c.edge > 0.25);
+    const n = mobile ? 9 : 18;
+    for (let i = 0; i < n && inner.length; i++) {
+      const c = inner.splice(Math.floor(rnd() * inner.length), 1)[0];
+      c.p.setAttribute('fill', i % 3 === 0 ? 'rgba(240,168,48,.55)' : 'rgba(63,182,139,.4)');
+    }
+  }
+
+  function fill(scene) {
+    callout.style.setProperty('--c', COLORS[scene.c]);
+    document.getElementById('c-tag').textContent = scene.tag;
+    document.getElementById('c-when').textContent = scene.when;
+    document.getElementById('c-title').textContent = scene.title;
+    document.getElementById('c-body').textContent = scene.body;
+    document.getElementById('c-do').textContent = scene.act;
+  }
+
+  function place(target) {
+    const cw = callout.offsetWidth, ch = callout.offsetHeight;
+    let left = target.x + r * 1.4, top = target.y - 34;
+    if (left + cw > W - 16) left = target.x - cw - r * 1.4;
+    if (mobile) { left = Math.max(16, Math.min(W - cw - 16, target.x - cw / 2)); top = target.y + r * 1.4; }
+    top = Math.max(mobile ? copyBottom() + 8 : 96, Math.min(H - ch - 20, top));
+    callout.style.left = left + 'px'; callout.style.top = top + 'px';
+  }
+
+  function play(target, manual) {
+    clearTimeout(timer); cancelAnimationFrame(raf);
+    if (!cells.length) return;
+    const scene = SCENES[sceneIdx];
+    target = target || pickTarget();
+    if (lastTarget && lastTarget !== target) lastTarget.p.setAttribute('fill', lastTarget.base);
+    lastTarget = target;
+    callout.classList.remove('show');
+    ring.setAttribute('opacity', 0);
+    shuffleHealth();
+
+    const path = pathTo(target);
+    const pts = path.map(c => [c.x, c.y]);
+    route.setAttribute('points', pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' '));
+    route.setAttribute('opacity', '.7');
+    const segs = []; let total = 0;
+    for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); segs.push(l); total += l; }
+
+    const arrive = () => {
+      const col = COLORS[scene.c];
+      target.p.setAttribute('fill', rgba(col, .9));
+      ring.setAttribute('cx', target.x); ring.setAttribute('cy', target.y);
+      ring.setAttribute('stroke', col); ring.setAttribute('opacity', 1);
+      if (!reduce) ring.animate([{ r: r * 0.95, opacity: 1 }, { r: r * 2.3, opacity: 0 }], { duration: 1600, iterations: 3, easing: 'ease-out' });
+      fill(scene); place(target);
+      callout.classList.add('show');
+      if (!reduce) schedule(manual ? 9000 : 5200);
+    };
+
+    if (reduce || total === 0) { rider.setAttribute('opacity', 0); arrive(); return; }
+    rider.setAttribute('opacity', 1);
+    const dur = Math.min(2600, 900 + total * 3.2), t0 = performance.now();
+    const step = now => {
+      let k = Math.min(1, (now - t0) / dur);
+      k = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      let dist = k * total, i = 0;
+      while (i < segs.length - 1 && dist > segs[i]) { dist -= segs[i]; i++; }
+      const f = segs[i] ? dist / segs[i] : 0;
+      rider.setAttribute('cx', pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f);
+      rider.setAttribute('cy', pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f);
+      if (k < 1) raf = requestAnimationFrame(step); else arrive();
+    };
+    raf = requestAnimationFrame(step);
+  }
+
+  function schedule(ms) {
+    clearTimeout(timer);
+    timer = setTimeout(function next() {
+      if (paused || document.hidden) { timer = setTimeout(next, 800); return; }
+      callout.classList.remove('show');
+      route.setAttribute('opacity', 0);
+      timer = setTimeout(() => { sceneIdx = (sceneIdx + 1) % SCENES.length; play(); }, 550);
+    }, ms);
+  }
+
+  callout.addEventListener('mouseenter', () => paused = true);
+  callout.addEventListener('mouseleave', () => paused = false);
+
+  build();
+  let rt, lastW = innerWidth;
+  addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rt); rt = setTimeout(build, 200); });
 
   const form = document.getElementById('demo-form');
   const status = document.getElementById('form-status');
@@ -546,10 +649,6 @@ footer a{color:var(--haze)}
     }
   });
   form.querySelectorAll('[required]').forEach(el => el.addEventListener('input', () => el.classList.remove('bad')));
-
-  build();
-  let rt, lastW = innerWidth;
-  addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rt); rt = setTimeout(build, 200); });
 })();
 </script>
 </body>
