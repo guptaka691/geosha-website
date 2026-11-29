@@ -425,19 +425,20 @@ footer a{color:var(--haze)}
       title: 'Rider stopped 18 min, no drop nearby',
       body: 'No parcel scanned since 11:47. A normal stop on this beat is under 4 minutes.',
       act: 'Call the rider' },
-    { c: 'amber', tag: 'COD risk', when: 'Allocation, 7:30 am',
-      title: '₹14,800 cash parcel, limit reached',
-      body: 'This partner already carries ₹22,000 in cash today, above their trust level.',
-      act: 'Give it to a rider with cash room' },
     { c: 'coral', tag: 'Anomalies', when: "Yesterday's top issue",
       title: '42 "customer not home" in 10 minutes',
       body: 'Same rider, same street, no calls placed. Likely marked without visiting.',
       act: 'Review it and add a prevent rule' },
+    { c: 'amber', tag: 'COD risk', when: 'Allocation, 7:30 am',
+      title: '₹14,800 cash parcel, limit reached',
+      body: 'This partner already carries ₹22,000 in cash today, above their trust level.',
+      act: 'Give it to a rider with cash room' },
     { c: 'clear', tag: 'Catchment', when: 'Weekly review',
       title: 'This street is closer to Goregaon DC',
       body: 'Moving these 6 hexes saves about 9 km per rider each day.',
       act: 'Preview the new boundary' }
   ];
+  const LOOP = 4;
 
   let cells = [], r = 30, h = 0, W = 0, H = 0, mobile = false, cx0 = 0, cy0 = 0;
   let layer, route, rider, ring, sceneIdx = 0, timer = null, raf = null, paused = false, lastTarget = null;
@@ -600,7 +601,7 @@ footer a{color:var(--haze)}
       if (paused || document.hidden) { timer = setTimeout(next, 800); return; }
       callout.classList.remove('show');
       route.setAttribute('opacity', 0);
-      timer = setTimeout(() => { sceneIdx = (sceneIdx + 1) % SCENES.length; play(); }, 400);
+      timer = setTimeout(() => { sceneIdx = (sceneIdx + 1) % LOOP; play(); }, 400);
     }, ms);
   }
 
