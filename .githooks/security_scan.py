@@ -62,7 +62,21 @@ def git(*args, input_bytes=None):
     return subprocess.run(["git", *args], input=input_bytes, capture_output=True, check=True).stdout
 
 
+def public_allowlist():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "public-allowlist.txt")
+    try:
+        with open(path, encoding="utf-8") as f:
+            return [l.strip() for l in f if l.strip() and not l.startswith("#")]
+    except OSError:
+        return []
+
+
+PUBLIC_OK = public_allowlist()
+
+
 def scan_text(label, text, findings):
+    for phrase in PUBLIC_OK:
+        text = re.sub(re.escape(phrase), lambda m: " " * len(m.group(0)), text, flags=re.I)
     for name, rx in COMPILED:
         for m in rx.finditer(text):
             line = text.count("\n", 0, m.start()) + 1

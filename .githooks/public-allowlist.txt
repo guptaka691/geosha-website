@@ -1,0 +1,4 @@
+# Exact phrases approved by the owner for publication on geosha.ai (legal pages / footer).
+# Each line is masked before scanning, so these exact strings pass; everything else is still checked.
+Wintowon Teck Private Limited
+8802872573
